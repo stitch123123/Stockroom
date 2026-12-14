@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stockroom</title>
+<style>
+:root{--bg:#f3f4f6;--surface:#fff;--border:#e1e4e8;--text:#1a212c;--muted:#667085;--accent:#2457c5;--accent-dark:#1c4599;--accent-soft:#e8eefb;--ok:#17784d;--ok-soft:#e1f3ea;--warn:#92580a;--warn-soft:#fcefd6;--danger:#b42318;--danger-soft:#fce8e6;--side:#1c2128;--teal:#0f8b8d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:208px 1fr;min-height:100vh}
+.side{background:var(--side);color:#b9c1cf;padding:20px 12px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px;color:#fff;font-size:17px;font-weight:600}
+.mark{width:24px;height:24px;border-radius:6px;background:var(--accent);display:grid;place-items:center}
+.mark::after{content:"";width:9px;height:9px;border:2px solid #fff;border-radius:2px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;color:#b9c1cf;text-decoration:none;font-weight:500}
+.nav a svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav a:hover{background:rgba(255,255,255,.07)}
+.nav a.active{background:rgba(255,255,255,.13);color:#fff}
+.nav a:focus-visible{outline:2px solid #8fb0ff}
+.note{margin-top:auto;padding:0 8px;font-size:12px;color:#8892a5}
+.main{padding:24px 30px 48px;min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.top h1{margin:0;font-size:21px;font-weight:600}
+.btn{border:1px solid var(--border);background:var(--surface);padding:7px 13px;border-radius:6px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:#eef0f3}
+.btn:focus-visible,.sort:focus-visible,.step button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-dark)}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.small{padding:3px 9px;font-size:13px}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--accent)}
+.btn.quiet:hover{background:var(--accent-soft)}
+.btn.quiet.red{color:var(--danger)}
+.btn.quiet.red:hover{background:var(--danger-soft)}
+.btn:disabled{opacity:.5;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.card,.panel,.wrap{background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.card{padding:14px 16px}
+.card .l{color:var(--muted);font-size:12.5px}
+.card .v{font-size:23px;font-weight:600;margin:3px 0 1px;letter-spacing:-.01em}
+.card .n{color:var(--muted);font-size:12.5px}
+.card.warn .v{color:var(--warn)}.card.bad .v{color:var(--danger)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.panel{padding:16px;min-width:0}
+.panel h2{margin:0 0 12px;font-size:14px;font-weight:600}
+.list{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--border)}
+.row:first-child{border-top:0;padding-top:0}.row:last-child{padding-bottom:0}
+.row .t{font-weight:500}.row .s{color:var(--muted);font-size:12.5px}
+.row .r{display:flex;align-items:center;gap:10px;flex:none;text-align:right}
+.bars{display:flex;flex-direction:column;gap:11px}
+.bh{display:flex;justify-content:space-between;gap:10px;margin-bottom:4px}.bh span:last-child{color:var(--muted)}
+.track{height:7px;background:#edf0f3;border-radius:4px;overflow:hidden;margin-bottom:3px}
+.fill{height:100%;background:var(--accent)}.fill.teal{background:var(--teal)}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:500;white-space:nowrap}
+.badge.in{background:var(--ok-soft);color:var(--ok)}.badge.low{background:var(--warn-soft);color:var(--warn)}.badge.out{background:var(--danger-soft);color:var(--danger)}
+.bar{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.bar input,.bar select,.field input,.field select,.order input,.order select{border:1px solid var(--border);background:var(--surface);border-radius:6px;padding:7px 10px;min-width:0}
+.bar input[type=search]{flex:1 1 220px}
+input:focus-visible,select:focus-visible{outline:2px solid var(--accent);border-color:var(--accent)}
+.tabs{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--surface)}
+.tabs button{border:0;background:none;padding:7px 14px;cursor:pointer;font-weight:500;border-right:1px solid var(--border)}
+.tabs button:last-child{border-right:0}.tabs button.on{background:var(--accent);color:#fff}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+th{font-size:12px;font-weight:600;color:var(--muted);background:#fafbfc}
+tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafbfd}
+.num{text-align:right}.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+td.nm{white-space:normal;min-width:190px;font-weight:500}td.nm small{display:block;color:var(--muted);font-weight:400}
+td.empty{text-align:center;color:var(--muted);padding:30px;white-space:normal}
+td.act{text-align:right}
+.sort{background:none;border:0;padding:0;cursor:pointer;font-weight:600;font-size:12px;color:var(--muted)}
+.sort:hover{color:var(--text)}.sort.on{color:var(--accent)}
+.step{display:inline-flex;align-items:center;gap:6px}
+.step button{width:24px;height:24px;border:1px solid var(--border);background:var(--surface);border-radius:5px;cursor:pointer;line-height:1}
+.step button:hover:not(:disabled){background:var(--accent-soft);border-color:var(--accent)}
+.step button:disabled{opacity:.4;cursor:default}
+.step span{min-width:26px;text-align:center;font-variant-numeric:tabular-nums}
+.foot{margin-top:8px;color:var(--muted);font-size:13px}
+.sales{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:14px;align-items:start}
+.pick{display:flex;flex-direction:column;gap:6px;max-height:560px;overflow-y:auto;margin-top:10px}
+.pick button{text-align:left;border:1px solid var(--border);background:var(--surface);border-radius:6px;padding:8px 10px;cursor:pointer}
+.pick button:hover{border-color:var(--accent)}.pick button.on{border-color:var(--accent);background:var(--accent-soft)}
+.pick b{display:block;font-weight:600}.pick small{color:var(--muted)}
+.stores2{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.order{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.order label{display:flex;flex-direction:column;gap:4px;font-weight:500;font-size:13px}
+.order .full{grid-column:1/-1}
+.banner{padding:9px 12px;border-radius:6px;font-size:13.5px;border:1px solid}
+.banner.ok{background:var(--ok-soft);color:var(--ok);border-color:#bfe3d0}
+.banner.bad{background:var(--danger-soft);color:var(--danger);border-color:#f3c4bf}
+.banner.warn{background:var(--warn-soft);color:var(--warn);border-color:#f0d9a8}
+.total{display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border)}
+.total strong{font-size:22px}
+.receipt dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:0}
+.receipt dt{color:var(--muted)}.receipt dd{margin:0;text-align:right;font-weight:500}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-size:11px}.chart line{stroke:var(--border)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);padding:4px 6px 4px 10px;border-radius:14px;font-size:13px}
+.chip button{border:0;background:none;cursor:pointer;color:inherit;font-size:15px;line-height:1}
+dialog{border:0;border-radius:10px;padding:0;width:min(460px,calc(100vw - 32px));box-shadow:0 20px 50px rgba(15,23,42,.3)}
+dialog::backdrop{background:rgba(15,23,42,.45)}
+dialog form{padding:20px 22px 22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+dialog h2{margin:0;padding:20px 22px 0;font-size:18px}
+dialog .msg{margin:0;padding:8px 22px 0;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:4px}.field.full{grid-column:1/-1}
+.field span{font-weight:500;font-size:13px}.field input:disabled{background:#eef0f3;color:var(--muted)}
+.err{grid-column:1/-1;margin:0;color:var(--danger);min-height:18px;font-size:13px}
+.dact{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+.toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:50}
+.toast{background:var(--side);color:#fff;padding:10px 14px;border-radius:6px;max-width:340px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast.error{background:var(--danger)}.toast.ok{background:var(--ok)}
+.muted{color:var(--muted)}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.grid,.sales{grid-template-columns:1fr}}
+@media(max-width:760px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px}.nav{flex-direction:row;flex-wrap:wrap}.note{display:none}.main{padding:16px 12px 40px}.kpis{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+<div class="brand"><span class="mark"></span><span>stockroom</span></div>
+<nav class="nav" id="nav"></nav>
+<div class="note">data is saved in inventory.txt</div>
+</aside>
+<main class="main">
+<header class="top"><h1 id="title"></h1><div id="actions"></div></header>
+<div id="content"></div>
+</main>
+</div>
+<div class="toasts" id="toasts"></div>
+<script>
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const count = new Intl.NumberFormat('en-US');
+const statusNames = { in: 'in stock', low: 'low stock', out: 'out of stock' };
+const icons = {
+  dashboard: 'M3 12l9-8 9 8M5 10v10h14V10',
+  inventory: 'M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10',
+  products: 'M4 4h16v16H4zM4 9h16M9 9v11',
+  stores: 'M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6',
+  sales: 'M3 4h3l2 12h10l2-8H7M10 20h.01M17 20h.01',
+  transactions: 'M7 4h10v16l-2-1.5L13 20l-2-1.5L9 20l-2-1.5zM10 9h4M10 13h4',
+  analytics: 'M4 20V10M10 20V4M16 20v-7M22 20H2'
+};
+
+const state = {
+  stats: null,
+  categories: [],
+  inv: { scope: -1, search: '', category: '', status: '', sort: 'name', order: 'asc' },
+  prod: { search: '', category: '' },
+  tx: { from: '', to: '', store: '', search: '', product: '' },
+  month: '',
+  selected: '',
+  order: { store: 0, quantity: '1', price: '' },
+  receipt: null
+};
+const ui = {};
+const views = {};
+let builtView = '';
+let timer = null;
+
+const content = document.getElementById('content');
+const actions = document.getElementById('actions');
+const title = document.getElementById('title');
+
+function el(tag, props, ...kids) {
+  const node = document.createElement(tag);
+  for (const key in props || {}) {
+    const value = props[key];
+    if (key === 'class') node.className = value;
+    else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else if (value === true) node.setAttribute(key, '');
+    else if (value !== false && value !== null && value !== undefined) node.setAttribute(key, value);
+  }
+  for (const kid of kids.flat()) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    node.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return node;
+}
+
+function svgEl(tag, props, ...kids) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const key in props || {}) node.setAttribute(key, props[key]);
+  for (const kid of kids) node.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return node;
+}
+
+async function api(method, path, data) {
+  const options = { method, headers: { 'X-Requested-With': 'inventory' } };
+  if (data) options.body = new URLSearchParams(data);
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch (error) {
+    throw new Error('cannot reach the server');
+  }
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch (error) {
+    payload = null;
+  }
+  if (!response.ok) {
+    const failure = new Error(payload && payload.error ? payload.error : 'request failed');
+    failure.payload = payload;
+    throw failure;
+  }
+  return payload;
+}
+
+function toast(message, kind) {
+  const node = el('div', { class: 'toast ' + (kind || ''), role: 'status' }, message);
+  document.getElementById('toasts').append(node);
+  setTimeout(() => node.remove(), 3800);
+}
+
+const storeName = index => state.stats.stores[index].name;
+const badge = status => el('span', { class: 'badge ' + status }, statusNames[status]);
+const query = values => new URLSearchParams(values).toString();
+
+function monthLabel(key) {
+  const [year, month] = key.split('-').map(Number);
+  return new Date(year, month - 1, 1).toLocaleString('en-US', { month: 'short' }).toLowerCase() + ' ' + String(year).slice(2);
+}
+
+function kpi(label, value, note, kind) {
+  return el('div', { class: 'card ' + (kind || '') }, el('div', { class: 'l' }, label), el('div', { class: 'v' }, value), el('div', { class: 'n' }, note));
+}
+
+function panel(heading, ...body) {
+  return el('section', { class: 'panel' }, el('h2', {}, heading), ...body);
+}
+
+function empty(message) {
+  return el('p', { class: 'muted' }, message);
+}
+
+function barChart(items, color, format) {
+  const w = 560, h = 220, left = 62, bottom = 26, top = 14, right = 8;
+  const max = Math.max(1, ...items.map(item => item.value));
+  const svg = svgEl('svg', { viewBox: '0 0 ' + w + ' ' + h, class: 'chart', role: 'img' });
+  for (let i = 0; i <= 4; i++) {
+    const y = top + (h - top - bottom) * (1 - i / 4);
+    svg.append(svgEl('line', { x1: left, x2: w - right, y1: y, y2: y }), svgEl('text', { x: left - 6, y: y + 4, 'text-anchor': 'end' }, format(max * i / 4)));
+  }
+  const slot = (w - left - right) / Math.max(1, items.length);
+  const width = Math.min(46, slot * 0.6);
+  items.forEach((item, i) => {
+    const height = (h - top - bottom) * Math.max(0, item.value) / max;
+    const x = left + slot * i + (slot - width) / 2;
+    svg.append(
+      svgEl('rect', { x, y: h - bottom - height, width, height, rx: 2, fill: color }),
+      svgEl('text', { x: x + width / 2, y: h - 8, 'text-anchor': 'middle' }, item.label),
+      svgEl('text', { x: x + width / 2, y: h - bottom - height - 4, 'text-anchor': 'middle' }, format(item.value)));
+  });
+  return svg;
+}
+
+const short = value => Math.abs(value) >= 1000 ? '$' + (value / 1000).toFixed(value >= 10000 ? 0 : 1) + 'k' : '$' + Math.round(value);
+
+function hBars(rows, valueOf, labelOf, noteOf, teal) {
+  const max = Math.max(1, ...rows.map(valueOf));
+  return el('div', { class: 'bars' }, rows.map(row => el('div', {},
+    el('div', { class: 'bh' }, el('span', {}, labelOf(row)), el('span', {}, noteOf(row))),
+    el('div', { class: 'track' }, el('div', { class: 'fill' + (teal ? ' teal' : ''), style: 'width:' + (valueOf(row) / max * 100) + '%' })))));
+}
+
+function saleTable(sales) {
+  return el('div', { class: 'wrap' }, el('table', { style: 'min-width:860px' },
+    el('thead', {}, el('tr', {}, ['date', 'time', 'product', 'store', 'qty', 'unit price', 'unit cost', 'revenue', 'profit'].map((name, i) => el('th', { class: i > 3 ? 'num' : '' }, name)))),
+    el('tbody', {}, sales.length ? sales.map(s => el('tr', {},
+      el('td', {}, s.date), el('td', {}, s.time),
+      el('td', { class: 'nm' }, s.productName, el('small', {}, s.productId + ' · ' + s.category)),
+      el('td', {}, s.storeName), el('td', { class: 'num' }, s.quantity),
+      el('td', { class: 'num' }, money.format(s.unitPrice)), el('td', { class: 'num' }, money.format(s.unitCost)),
+      el('td', { class: 'num' }, money.format(s.revenue)), el('td', { class: 'num' }, money.format(s.profit)))) :
+      [el('tr', {}, el('td', { class: 'empty', colspan: 9 }, 'no sales match.'))])));
+}
+
+function openDialog(options) {
+  const dialog = el('dialog');
+  const errorLine = el('p', { class: 'err', role: 'alert' });
+  const inputs = {};
+  const fields = (options.fields || []).map(field => {
+    let input;
+    if (field.type === 'select') {
+      input = el('select', { name: field.name }, field.options.map(name => el('option', { value: name }, name)));
+      input.value = field.value || '';
+    } else {
+      input = el('input', { name: field.name, type: field.type || 'text', value: field.value === undefined ? '' : field.value, min: field.min, step: field.step, maxlength: field.maxlength, required: true });
+    }
+    if (field.disabled) input.disabled = true;
+    inputs[field.name] = input;
+    return el('label', { class: 'field' + (field.full ? ' full' : '') }, el('span', {}, field.label), input);
+  });
+  const submit = el('button', { class: 'btn ' + (options.danger ? 'danger' : 'primary'), type: 'submit' }, options.submitText);
+  const cancel = el('button', { class: 'btn', type: 'button', onclick: () => dialog.close() }, 'cancel');
+  const form = el('form', {}, fields, errorLine, el('div', { class: 'dact' }, cancel, submit));
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    errorLine.textContent = '';
+    submit.disabled = true;
+    const values = {};
+    for (const name in inputs) values[name] = inputs[name].value;
+    try {
+      await options.onSubmit(values);
+      dialog.close();
+    } catch (error) {
+      errorLine.textContent = error.message;
+      submit.disabled = false;
+    }
+  });
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.append(el('h2', {}, options.title), options.message ? el('p', { class: 'msg' }, options.message) : null, form);
+  document.body.append(dialog);
+  dialog.showModal();
+  const first = Object.values(inputs).find(input => !input.disabled);
+  (first || cancel).focus();
+}
+
+function currentView() {
+  const name = location.hash.replace('#', '');
+  return views[name] ? name : 'dashboard';
+}
+
+async function refresh() {
+  try {
+    const [stats, categories] = await Promise.all([api('GET', '/api/stats'), api('GET', '/api/categories')]);
+    state.stats = stats;
+    state.categories = categories;
+    const name = currentView();
+    const view = views[name];
+    title.textContent = name;
+    document.querySelectorAll('#nav a').forEach(link => link.classList.toggle('active', link.dataset.view === name));
+    actions.replaceChildren(...(view.actions ? view.actions() : []));
+    if (builtView !== name) {
+      builtView = name;
+      view.build();
+    }
+    await view.fill();
+  } catch (error) {
+    toast(error.message, 'error');
+  }
+}
+
+async function changeStock(product, store, change) {
+  try {
+    await api('POST', '/api/products/' + encodeURIComponent(product.id) + '/stock', { store, change });
+    await refresh();
+  } catch (error) {
+    toast(error.message, 'error');
+  }
+}
+
+function go(view) {
+  if (location.hash === '#' + view) refresh();
+  else location.hash = '#' + view;
+}
+
+function productDialog(product) {
+  const editing = Boolean(product);
+  openDialog({
+    title: editing ? 'edit product' : 'add product',
+    submitText: editing ? 'save changes' : 'add product',
+    fields: [
+      { name: 'id', label: 'product id', value: editing ? product.id : '', disabled: editing, maxlength: 12 },
+      { name: 'category', label: 'category', type: 'select', options: state.categories.map(c => c.name), value: editing ? product.category : 'Laptops' },
+      { name: 'brand', label: 'brand', value: editing ? product.brand : '', maxlength: 24 },
+      { name: 'model', label: 'model', value: editing ? product.model : '', maxlength: 40 },
+      { name: 'price', label: 'selling price', type: 'number', min: '0.01', step: '0.01', value: editing ? product.price.toFixed(2) : '' },
+      { name: 'cost', label: 'purchase cost', type: 'number', min: '0.01', step: '0.01', value: editing ? product.cost.toFixed(2) : '' },
+      { name: 'stock0', label: storeName(0) + ' quantity', type: 'number', min: '0', step: '1', value: editing ? product.stock[0] : '0' },
+      { name: 'stock1', label: storeName(1) + ' quantity', type: 'number', min: '0', step: '1', value: editing ? product.stock[1] : '0' }
+    ],
+    onSubmit: async values => {
+      if (editing) await api('PUT', '/api/products/' + encodeURIComponent(product.id), values);
+      else await api('POST', '/api/products', values);
+      toast(editing ? 'product updated' : 'product added', 'ok');
+      await refresh();
+    }
+  });
+}
+
+function confirmDialog(heading, message, path, done) {
+  openDialog({
+    title: heading, message, submitText: 'delete', danger: true,
+    onSubmit: async () => {
+      await api('DELETE', path);
+      toast(done, 'ok');
+      await refresh();
+    }
+  });
+}
+
+function categoryDialog(category) {
+  openDialog({
+    title: category ? 'rename category' : 'add category',
+    submitText: category ? 'save' : 'add category',
+    fields: [{ name: 'name', label: 'name', value: category ? category.name : '', maxlength: 20, full: true }],
+    onSubmit: async values => {
+      if (category) await api('PUT', '/api/categories/' + encodeURIComponent(category.name), values);
+      else await api('POST', '/api/categories', values);
+      toast(category ? 'category renamed' : 'category added', 'ok');
+      await refresh();
+    }
+  });
+}
+
+function sortHeads(filters, labels, reload) {
+  const heads = {};
+  const build = (key, label, numeric) => {
+    const button = el('button', {
+      class: 'sort',
+      onclick: () => {
+        if (filters.sort === key) filters.order = filters.order === 'asc' ? 'desc' : 'asc';
+        else { filters.sort = key; filters.order = 'asc'; }
+        reload();
+      }
+    });
+    heads[key] = { button, label };
+    return el('th', { class: numeric ? 'num' : '' }, button);
+  };
+  const paint = () => {
+    for (const key in heads) {
+      const on = filters.sort === key;
+      heads[key].button.textContent = heads[key].label + (on ? (filters.order === 'asc' ? ' ↑' : ' ↓') : '');
+      heads[key].button.classList.toggle('on', on);
+    }
+  };
+  return { build, paint };
+}
+
+views.dashboard = {
+  actions: () => [el('button', { class: 'btn primary', onclick: () => go('sales') }, 'new sale')],
+  build() {},
+  async fill() {
+    const stats = state.stats;
+    const [data, recent] = await Promise.all([
+      api('GET', '/api/analytics?' + query({ month: stats.currentMonth })),
+      api('GET', '/api/sales?limit=6')
+    ]);
+    const t = data.totals;
+    const units = stats.stores[0].units + stats.stores[1].units;
+    const retail = stats.stores[0].retailValue + stats.stores[1].retailValue;
+    const cost = stats.stores[0].costValue + stats.stores[1].costValue;
+    const low = stats.stores[0].low + stats.stores[1].low;
+    const out = stats.stores[0].out + stats.stores[1].out;
+    const top = data.products.filter(row => row.totals.units > 0).slice(0, 5);
+
+    content.replaceChildren(
+      el('div', { class: 'kpis' },
+        kpi('revenue this month', money.format(t.revenue), monthLabel(stats.currentMonth)),
+        kpi('profit this month', money.format(t.profit), 'after purchase cost'),
+        kpi('units sold this month', count.format(t.units), t.laptops + ' laptops, ' + t.components + ' components'),
+        kpi('transactions this month', count.format(t.transactions), 'completed sales'),
+        kpi('inventory value', money.format(retail), 'at cost ' + money.format(cost)),
+        kpi('units in stock', count.format(units), storeName(0) + ' ' + stats.stores[0].units + ' · ' + storeName(1) + ' ' + stats.stores[1].units),
+        kpi('low stock', low, 'at ' + stats.lowStockLimit + ' units or fewer', low ? 'warn' : ''),
+        kpi('out of stock', out, 'store and product pairs', out ? 'bad' : '')),
+      el('div', { class: 'grid' },
+        panel('monthly revenue', data.months.length ? barChart(data.months.map(m => ({ label: monthLabel(m.key), value: Number(m.totals.revenue) })), '#2457c5', short) : empty('no sales recorded yet.')),
+        panel('stores this month', el('div', { class: 'list' }, stats.stores.map((s, i) => el('div', { class: 'row' },
+          el('div', {}, el('div', { class: 't' }, s.name), el('div', { class: 's' }, s.units + ' units · ' + money.format(s.retailValue) + ' · ' + s.low + ' low · ' + s.out + ' out')),
+          el('div', { class: 'r' }, el('div', {}, el('strong', {}, money.format(data.stores[i].totals.revenue)), el('div', { class: 's' }, 'revenue')))))))),
+      el('div', { class: 'grid' },
+        panel('low-stock alerts', stats.alerts.length ? el('div', { class: 'list' }, stats.alerts.slice(0, 8).map(a => el('div', { class: 'row' },
+          el('div', {}, el('div', { class: 't' }, a.name), el('div', { class: 's' }, a.id + ' · ' + a.storeName)),
+          el('div', { class: 'r' }, el('span', {}, a.quantity + ' left'), badge(a.status))))) : empty('every product is well stocked.')),
+        panel('best sellers this month', top.length ? el('div', { class: 'list' }, top.map(r => el('div', { class: 'row' },
+          el('div', {}, el('div', { class: 't' }, r.name), el('div', { class: 's' }, r.category)),
+          el('div', { class: 'r' }, el('span', {}, r.totals.units + ' sold'), el('strong', {}, money.format(r.totals.revenue)))))) : empty('no sales this month yet.'))),
+      panel('recent sales', saleTable(recent.sales)));
+  }
+};
+
+views.inventory = {
+  actions: () => [el('button', { class: 'btn primary', onclick: () => go('sales') }, 'new sale')],
+  build() {
+    const f = state.inv;
+    const names = ['all stores', storeName(0), storeName(1)];
+    ui.tabs = el('div', { class: 'tabs' }, names.map((name, i) => el('button', {
+      onclick: () => { f.scope = i - 1; reloadInventory(); }
+    }, name)));
+    ui.search = el('input', {
+      type: 'search', placeholder: 'search by name, brand, model or id', 'aria-label': 'search inventory',
+      oninput: () => { clearTimeout(timer); timer = setTimeout(() => { f.search = ui.search.value; reloadInventory(); }, 250); }
+    });
+    ui.category = el('select', { 'aria-label': 'category', onchange: () => { f.category = ui.category.value; reloadInventory(); } });
+    ui.status = el('select', { 'aria-label': 'stock status', onchange: () => { f.status = ui.status.value; reloadInventory(); } },
+      el('option', { value: '' }, 'all stock levels'), el('option', { value: 'in' }, 'in stock'),
+      el('option', { value: 'low' }, 'low stock'), el('option', { value: 'out' }, 'out of stock'));
+    ui.search.value = f.search;
+    ui.status.value = f.status;
+    ui.sorter = sortHeads(f, {}, reloadInventory);
+    ui.head = el('tr');
+    ui.body = el('tbody');
+    ui.foot = el('div', { class: 'foot' });
+    content.replaceChildren(
+      el('div', { class: 'bar' }, ui.tabs, ui.search, ui.category, ui.status),
+      el('div', { class: 'wrap' }, el('table', {}, el('thead', {}, ui.head), ui.body)), ui.foot);
+  },
+  async fill() {
+    const f = state.inv;
+    const products = await api('GET', '/api/products?' + query({ search: f.search, category: f.category, status: f.status, sort: f.sort, order: f.order, store: f.scope < 0 ? '' : f.scope }));
+    [...ui.tabs.children].forEach((button, i) => button.classList.toggle('on', i - 1 === f.scope));
+    if (f.category && !state.categories.some(c => c.name === f.category)) f.category = '';
+    ui.category.replaceChildren(el('option', { value: '' }, 'all categories'), ...state.categories.map(c => el('option', { value: c.name }, c.name)));
+    ui.category.value = f.category;
+
+    ui.sorter = sortHeads(f, {}, reloadInventory);
+    const stores = f.scope < 0 ? [0, 1] : [f.scope];
+    ui.head.replaceChildren(
+      ui.sorter.build('name', 'product'), el('th', {}, 'category'), ui.sorter.build('price', 'price', true),
+      ...stores.map(i => el('th', { class: 'num' }, storeName(i))),
+      f.scope < 0 ? ui.sorter.build('quantity', 'total', true) : ui.sorter.build('quantity', 'quantity', true),
+      el('th', {}, 'status'), el('th', {}, ''));
+    ui.sorter.paint();
+
+    const rows = products.map(p => {
+      const statuses = f.scope < 0 ? [0, 1].filter(i => p.statuses[i] !== 'in').map(i => el('span', {}, badge(p.statuses[i]), ' ', el('small', { class: 'muted' }, storeName(i)), ' ')) : [badge(p.statuses[f.scope])];
+      return el('tr', {},
+        el('td', { class: 'nm' }, p.name, el('small', {}, p.id)), el('td', {}, p.category), el('td', { class: 'num' }, money.format(p.price)),
+        ...stores.map(i => el('td', { class: 'num' }, el('span', { class: 'step' },
+          el('button', { 'aria-label': 'remove one unit of ' + p.name + ' from ' + storeName(i), disabled: p.stock[i] === 0, onclick: () => changeStock(p, i, -1) }, '−'),
+          el('span', {}, p.stock[i]),
+          el('button', { 'aria-label': 'add one unit of ' + p.name + ' to ' + storeName(i), onclick: () => changeStock(p, i, 1) }, '+')))),
+        el('td', { class: 'num' }, f.scope < 0 ? p.total : p.stock[f.scope]),
+        el('td', {}, f.scope < 0 && !statuses.length ? badge('in') : statuses),
+        el('td', { class: 'act' },
+          el('button', { class: 'btn small quiet', onclick: () => { state.selected = p.id; state.receipt = null; go('sales'); } }, 'sell'),
+          el('button', { class: 'btn small quiet', onclick: () => { state.tx.product = p.id; go('transactions'); } }, 'history')));
+    });
+    ui.body.replaceChildren(...(rows.length ? rows : [el('tr', {}, el('td', { class: 'empty', colspan: 8 }, 'no products match the current filters.'))]));
+    const value = products.reduce((sum, p) => sum + (f.scope < 0 ? Number(p.value) : p.stock[f.scope] * p.price), 0);
+    ui.foot.textContent = products.length + ' products shown · retail value ' + money.format(value);
+  }
+};
+
+function reloadInventory() {
+  views.inventory.fill().catch(error => toast(error.message, 'error'));
+}
+
+views.products = {
+  actions: () => [el('button', { class: 'btn primary', onclick: () => productDialog() }, 'add product')],
+  build() {
+    ui.pSearch = el('input', {
+      type: 'search', placeholder: 'search the catalog', 'aria-label': 'search catalog',
+      oninput: () => { clearTimeout(timer); timer = setTimeout(() => { state.prod.search = ui.pSearch.value; views.products.fill().catch(e => toast(e.message, 'error')); }, 250); }
+    });
+    ui.pSearch.value = state.prod.search;
+    ui.pCategory = el('select', { 'aria-label': 'category', onchange: () => { state.prod.category = ui.pCategory.value; views.products.fill().catch(e => toast(e.message, 'error')); } });
+    ui.pBody = el('tbody');
+    ui.pCats = el('div');
+    content.replaceChildren(
+      el('div', { class: 'bar' }, ui.pSearch, ui.pCategory),
+      el('div', { class: 'wrap' }, el('table', {},
+        el('thead', {}, el('tr', {}, ['product', 'category', 'selling price', 'purchase cost', 'total stock', ''].map((name, i) => el('th', { class: i > 1 && i < 5 ? 'num' : '' }, name)))), ui.pBody)),
+      el('div', { style: 'height:14px' }), ui.pCats);
+  },
+  async fill() {
+    const p = state.prod;
+    const products = await api('GET', '/api/products?' + query({ search: p.search, category: p.category, sort: 'name' }));
+    ui.pCategory.replaceChildren(el('option', { value: '' }, 'all categories'), ...state.categories.map(c => el('option', { value: c.name }, c.name)));
+    ui.pCategory.value = p.category;
+    ui.pBody.replaceChildren(...(products.length ? products.map(x => el('tr', {},
+      el('td', { class: 'nm' }, x.name, el('small', {}, x.id)), el('td', {}, x.category),
+      el('td', { class: 'num' }, money.format(x.price)), el('td', { class: 'num' }, money.format(x.cost)), el('td', { class: 'num' }, x.total),
+      el('td', { class: 'act' },
+        el('button', { class: 'btn small quiet', onclick: () => productDialog(x) }, 'edit'),
+        el('button', { class: 'btn small quiet red', onclick: () => confirmDialog('delete product', 'delete ' + x.name + ' (' + x.id + ')? its sales history stays in the records.', '/api/products/' + encodeURIComponent(x.id), 'product deleted') }, 'delete'))))
+      : [el('tr', {}, el('td', { class: 'empty', colspan: 6 }, 'no products match.'))]));
+    ui.pCats.replaceChildren(panel('categories',
+      el('div', { class: 'bar' }, el('button', { class: 'btn', onclick: () => categoryDialog() }, 'add category')),
+      el('div', { class: 'list' }, state.categories.map(c => el('div', { class: 'row' },
+        el('div', {}, el('div', { class: 't' }, c.name), el('div', { class: 's' }, c.count + (c.count === 1 ? ' product' : ' products') + ' · ' + money.format(c.value))),
+        el('div', { class: 'r' },
+          el('button', { class: 'btn small quiet', onclick: () => categoryDialog(c) }, 'rename'),
+          el('button', { class: 'btn small quiet red', onclick: () => confirmDialog('delete category', 'delete the category ' + c.name + '?', '/api/categories/' + encodeURIComponent(c.name), 'category deleted') }, 'delete')))))));
+  }
+};
+
+views.stores = {
+  build() {},
+  async fill() {
+    const stats = state.stats;
+    const [products, transfers, data] = await Promise.all([
+      api('GET', '/api/products?sort=name'),
+      api('GET', '/api/transfers'),
+      api('GET', '/api/analytics?' + query({ month: stats.currentMonth }))
+    ]);
+    const storeCard = (s, i) => panel(s.name,
+      el('div', { class: 'kpis', style: 'grid-template-columns:repeat(3,1fr);margin-bottom:12px' },
+        kpi('units', count.format(s.units), s.stocked + ' products stocked'),
+        kpi('retail value', money.format(s.retailValue), 'cost ' + money.format(s.costValue)),
+        kpi('sales this month', money.format(data.stores[i].totals.revenue), data.stores[i].totals.units + ' units, profit ' + money.format(data.stores[i].totals.profit))),
+      el('p', { class: 'muted', style: 'margin:0 0 10px' }, s.low + ' low stock, ' + s.out + ' out of stock'),
+      hBars(s.categories.filter(c => c.count > 0), c => Number(c.value), c => c.name, c => c.count + ' units · ' + money.format(c.value), i === 1));
+
+    const from = el('select', { name: 'from' }, [0, 1].map(i => el('option', { value: i }, storeName(i))));
+    const to = el('select', { name: 'to' }, [0, 1].map(i => el('option', { value: i }, storeName(i))));
+    to.value = '1';
+    const productSelect = el('select', { name: 'id' }, products.map(p => el('option', { value: p.id }, p.name + ' (' + p.stock[0] + ' / ' + p.stock[1] + ')')));
+    const quantity = el('input', { type: 'number', name: 'quantity', min: '1', step: '1', value: '1', required: true });
+    const message = el('p', { class: 'err', style: 'margin:0' });
+    const form = el('form', { class: 'bar', style: 'align-items:flex-end' },
+      el('label', { class: 'field', style: 'flex:2 1 260px' }, el('span', {}, 'product (store 1 / store 2 stock)'), productSelect),
+      el('label', { class: 'field' }, el('span', {}, 'from'), from),
+      el('label', { class: 'field' }, el('span', {}, 'to'), to),
+      el('label', { class: 'field', style: 'width:90px' }, el('span', {}, 'quantity'), quantity),
+      el('button', { class: 'btn primary', type: 'submit' }, 'transfer'));
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      message.textContent = '';
+      try {
+        await api('POST', '/api/transfers', { id: productSelect.value, from: from.value, to: to.value, quantity: quantity.value });
+        toast('stock transferred', 'ok');
+        await refresh();
+      } catch (error) {
+        message.textContent = error.message;
+      }
+    });
+
+    content.replaceChildren(
+      el('div', { class: 'grid' }, storeCard(stats.stores[0], 0), storeCard(stats.stores[1], 1)),
+      panel('transfer stock between stores', form, message),
+      el('div', { style: 'height:14px' }),
+      panel('recent transfers', transfers.length ? el('div', { class: 'wrap' }, el('table', { style: 'min-width:560px' },
+        el('thead', {}, el('tr', {}, ['date', 'time', 'product', 'from', 'to', 'quantity'].map((n, i) => el('th', { class: i === 5 ? 'num' : '' }, n)))),
+        el('tbody', {}, transfers.map(t => el('tr', {}, el('td', {}, t.date), el('td', {}, t.time), el('td', { class: 'nm' }, t.productName, el('small', {}, t.productId)),
+          el('td', {}, t.from), el('td', {}, t.to), el('td', { class: 'num' }, t.quantity)))))) : empty('no transfers recorded yet.')));
+  }
+};
+
+views.sales = {
+  build() {
+    ui.sSearch = el('input', {
+      type: 'search', placeholder: 'search laptops and components', 'aria-label': 'search products to sell',
+      oninput: () => { clearTimeout(timer); timer = setTimeout(loadPicks, 250); }
+    });
+    ui.picks = el('div', { class: 'pick' });
+    ui.order = el('div');
+    content.replaceChildren(el('div', { class: 'sales' }, panel('find a product', ui.sSearch, ui.picks), ui.order));
+  },
+  async fill() {
+    await loadPicks();
+    await showOrder();
+  }
+};
+
+async function loadPicks() {
+  const products = await api('GET', '/api/products?' + query({ search: ui.sSearch.value, sort: 'name' }));
+  ui.picks.replaceChildren(...(products.length ? products.slice(0, 40).map(p => el('button', {
+    class: p.id === state.selected ? 'on' : '',
+    onclick: () => { state.selected = p.id; state.receipt = null; state.order.price = ''; showOrder().then(loadPicks); }
+  }, el('b', {}, p.name), el('small', {}, p.id + ' · ' + p.category + ' · ' + money.format(p.price)),
+    el('div', { class: 'stores2' }, [0, 1].map(i => el('span', { class: 'badge ' + p.statuses[i] }, storeName(i) + ': ' + p.stock[i]))))) : [empty('no product found.')]));
+}
+
+async function showOrder() {
+  if (!state.selected) {
+    ui.order.replaceChildren(panel('new sale', empty('search for a product and select it to check availability in both stores.')));
+    return;
+  }
+  let product;
+  try {
+    product = await api('GET', '/api/products/' + encodeURIComponent(state.selected));
+  } catch (error) {
+    state.selected = '';
+    ui.order.replaceChildren(panel('new sale', empty('that product no longer exists.')));
+    return;
+  }
+  const o = state.order;
+  if (!o.price) o.price = product.price.toFixed(2);
+
+  const store = el('select', { 'aria-label': 'store' }, [0, 1].map(i => el('option', { value: i }, storeName(i) + ' — ' + product.stock[i] + ' in stock')));
+  store.value = String(o.store);
+  const quantity = el('input', { type: 'number', min: '1', step: '1', value: o.quantity, 'aria-label': 'quantity' });
+  const price = el('input', { type: 'number', min: '0.01', step: '0.01', value: o.price, 'aria-label': 'unit selling price' });
+  const banner = el('div');
+  const total = el('strong');
+  const confirm = el('button', { class: 'btn primary', type: 'submit' }, 'confirm sale');
+  const message = el('div');
+
+  const update = () => {
+    o.store = Number(store.value);
+    o.quantity = quantity.value;
+    o.price = price.value;
+    const wanted = parseInt(quantity.value, 10) || 0;
+    const have = product.stock[o.store];
+    const other = 1 - o.store;
+    banner.className = 'banner';
+    banner.replaceChildren();
+    if (product.total === 0) {
+      banner.classList.add('bad');
+      banner.append('out of stock in both stores.');
+    } else if (have >= wanted && wanted > 0) {
+      banner.classList.add('ok');
+      banner.append(have + ' available in ' + storeName(o.store) + '.');
+    } else if (have < wanted) {
+      banner.classList.add(product.stock[other] > 0 ? 'warn' : 'bad');
+      banner.append(storeName(o.store) + ' has ' + have + ', not enough for ' + wanted + '. ');
+      if (product.stock[other] > 0) {
+        banner.append(storeName(other) + ' has ' + product.stock[other] + ' available. ',
+          el('button', { class: 'btn small', type: 'button', onclick: () => { store.value = String(other); update(); } }, 'sell from ' + storeName(other)));
+      }
+    } else {
+      banner.classList.add('warn');
+      banner.append('enter a quantity of at least 1.');
+    }
+    total.textContent = money.format((parseFloat(price.value) || 0) * wanted);
+  };
+  [store, quantity, price].forEach(input => input.addEventListener('input', update));
+
+  const form = el('form', { class: 'order' },
+    el('label', {}, 'store', store),
+    el('label', {}, 'quantity', quantity),
+    el('label', {}, 'unit selling price', price),
+    el('label', {}, 'purchase cost', el('input', { value: money.format(product.cost), disabled: true })),
+    el('div', { class: 'full' }, banner),
+    el('div', { class: 'full total' }, el('span', { class: 'muted' }, 'sale total'), total),
+    el('div', { class: 'full' }, confirm), el('div', { class: 'full' }, message));
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    confirm.disabled = true;
+    message.replaceChildren();
+    try {
+      const result = await api('POST', '/api/sales', { id: product.id, store: store.value, quantity: quantity.value, price: price.value });
+      state.receipt = result.sale;
+      toast('sale recorded', 'ok');
+      const [stats, categories] = await Promise.all([api('GET', '/api/stats'), api('GET', '/api/categories')]);
+      state.stats = stats;
+      state.categories = categories;
+      await showOrder();
+      await loadPicks();
+    } catch (error) {
+      message.replaceChildren(el('div', { class: 'banner bad', role: 'alert' }, error.message));
+      confirm.disabled = false;
+    }
+  });
+  update();
+
+  const parts = [panel('new sale · ' + product.name,
+    el('p', { class: 'muted', style: 'margin:0 0 12px' }, product.id + ' · ' + product.category + ' · catalog price ' + money.format(product.price)), form)];
+  const r = state.receipt;
+  if (r) {
+    parts.push(el('div', { style: 'height:14px' }), el('section', { class: 'panel receipt' }, el('h2', {}, 'last sale recorded'),
+      el('dl', {},
+        el('dt', {}, 'product'), el('dd', {}, r.productName),
+        el('dt', {}, 'store'), el('dd', {}, r.storeName),
+        el('dt', {}, 'quantity'), el('dd', {}, r.quantity),
+        el('dt', {}, 'unit price'), el('dd', {}, money.format(r.unitPrice)),
+        el('dt', {}, 'total'), el('dd', {}, money.format(r.revenue)),
+        el('dt', {}, 'purchase cost'), el('dd', {}, money.format(r.unitCost * r.quantity)),
+        el('dt', {}, 'profit'), el('dd', {}, money.format(r.profit)),
+        el('dt', {}, 'date and time'), el('dd', {}, r.date + ' ' + r.time))));
+  }
+  ui.order.replaceChildren(...parts);
+}
+
+views.transactions = {
+  build() {
+    const f = state.tx;
+    const reload = () => views.transactions.fill().catch(error => toast(error.message, 'error'));
+    ui.from = el('input', { type: 'date', 'aria-label': 'from date', value: f.from, onchange: () => { f.from = ui.from.value; reload(); } });
+    ui.to = el('input', { type: 'date', 'aria-label': 'to date', value: f.to, onchange: () => { f.to = ui.to.value; reload(); } });
+    ui.store = el('select', { 'aria-label': 'store', onchange: () => { f.store = ui.store.value; reload(); } },
+      el('option', { value: '' }, 'all stores'), el('option', { value: '0' }, storeName(0)), el('option', { value: '1' }, storeName(1)));
+    ui.store.value = f.store;
+    ui.tSearch = el('input', {
+      type: 'search', placeholder: 'search by product or category', 'aria-label': 'search sales', value: f.search,
+      oninput: () => { clearTimeout(timer); timer = setTimeout(() => { f.search = ui.tSearch.value; reload(); }, 250); }
+    });
+    ui.chip = el('div');
+    ui.tSummary = el('div', { class: 'kpis' });
+    ui.tTable = el('div');
+    ui.tFoot = el('div', { class: 'foot' });
+    content.replaceChildren(
+      el('div', { class: 'bar' }, ui.from, ui.to, ui.store, ui.tSearch,
+        el('button', { class: 'btn', onclick: () => { Object.assign(f, { from: '', to: '', store: '', search: '', product: '' }); builtView = ''; refresh(); } }, 'clear filters')),
+      ui.chip, ui.tSummary, ui.tTable, ui.tFoot);
+  },
+  async fill() {
+    const f = state.tx;
+    const data = await api('GET', '/api/sales?' + query({ from: f.from, to: f.to, store: f.store, search: f.search, product: f.product, limit: 300 }));
+    ui.chip.replaceChildren();
+    if (f.product) {
+      ui.chip.append(el('span', { class: 'chip' }, 'product ' + f.product, el('button', { 'aria-label': 'remove product filter', onclick: () => { f.product = ''; refresh(); } }, '×')));
+      ui.chip.style.marginBottom = '12px';
+    }
+    const t = data.totals;
+    ui.tSummary.replaceChildren(
+      kpi('transactions', count.format(t.transactions), 'matching the filters'), kpi('units sold', count.format(t.units), t.laptops + ' laptops, ' + t.components + ' components'),
+      kpi('revenue', money.format(t.revenue), 'total selling amount'), kpi('profit', money.format(t.profit), 'after purchase cost'));
+    ui.tTable.replaceChildren(saleTable(data.sales));
+    ui.tFoot.textContent = data.count > data.sales.length ? 'showing the latest ' + data.sales.length + ' of ' + data.count + ' sales' : data.count + ' sales';
+  }
+};
+
+views.analytics = {
+  build() {
+    ui.month = el('select', { 'aria-label': 'month', onchange: () => { state.month = ui.month.value; views.analytics.fill().catch(error => toast(error.message, 'error')); } });
+    ui.analytics = el('div');
+    content.replaceChildren(el('div', { class: 'bar' }, el('label', { class: 'muted' }, 'period '), ui.month), ui.analytics);
+    if (state.month === '') state.month = state.stats.currentMonth;
+  },
+  async fill() {
+    const data = await api('GET', '/api/analytics?' + query({ month: state.month }));
+    const months = data.months.map(m => m.key).reverse();
+    if (state.month && !months.includes(state.month)) months.unshift(state.month);
+    ui.month.replaceChildren(el('option', { value: '' }, 'all time'), ...months.map(key => el('option', { value: key }, monthLabel(key))));
+    ui.month.value = state.month;
+
+    const t = data.totals;
+    const period = state.month ? monthLabel(state.month) : 'all time';
+    const laptops = data.products.filter(r => r.laptop);
+    const sold = data.products.filter(r => r.totals.units > 0);
+    const lowest = data.products.slice().reverse().slice(0, 5);
+    const productTable = rows => el('div', { class: 'wrap' }, el('table', { style: 'min-width:520px' },
+      el('thead', {}, el('tr', {}, ['product', 'units', 'revenue', 'profit'].map((n, i) => el('th', { class: i ? 'num' : '' }, n)))),
+      el('tbody', {}, rows.length ? rows.map(r => el('tr', {}, el('td', { class: 'nm' }, r.name, el('small', {}, r.key + ' · ' + r.category)),
+        el('td', { class: 'num' }, r.totals.units), el('td', { class: 'num' }, money.format(r.totals.revenue)), el('td', { class: 'num' }, money.format(r.totals.profit))))
+        : [el('tr', {}, el('td', { class: 'empty', colspan: 4 }, 'nothing to show.'))])));
+
+    ui.analytics.replaceChildren(
+      el('div', { class: 'kpis' },
+        kpi('total revenue', money.format(t.revenue), period), kpi('total profit', money.format(t.profit), period),
+        kpi('units sold', count.format(t.units), t.laptops + ' laptops, ' + t.components + ' components'), kpi('transactions', count.format(t.transactions), 'completed sales')),
+      el('div', { class: 'grid' },
+        panel('monthly revenue', data.months.length ? barChart(data.months.map(m => ({ label: monthLabel(m.key), value: Number(m.totals.revenue) })), '#2457c5', short) : empty('no sales recorded yet.')),
+        panel('monthly profit', data.months.length ? barChart(data.months.map(m => ({ label: monthLabel(m.key), value: Number(m.totals.profit) })), '#0f8b8d', short) : empty('no sales recorded yet.'))),
+      el('div', { class: 'grid' },
+        panel('sales by category · ' + period, data.categories.length ? hBars(data.categories, r => Number(r.totals.revenue), r => r.name, r => r.totals.units + ' units · ' + money.format(r.totals.revenue)) : empty('no sales in this period.')),
+        panel('store comparison · ' + period, hBars(data.stores, r => Number(r.totals.revenue), r => r.name, r => r.totals.units + ' units · ' + money.format(r.totals.revenue) + ' · profit ' + money.format(r.totals.profit), true))),
+      panel('laptops sold · ' + period, el('p', { class: 'muted', style: 'margin:0 0 10px' }, t.laptops + ' laptops sold for ' + money.format(t.laptopRevenue)), productTable(laptops)),
+      el('div', { style: 'height:14px' }),
+      el('div', { class: 'grid' },
+        panel('best-selling products', productTable(sold.slice(0, 5))),
+        panel('lowest-performing products', productTable(lowest))));
+  }
+};
+
+const nav = document.getElementById('nav');
+Object.keys(views).forEach(name => nav.append(el('a', { href: '#' + name, 'data-view': name },
+  (() => { const s = svgEl('svg', { viewBox: '0 0 24 24' }, svgEl('path', { d: icons[name] })); return s; })(), name)));
+
+window.addEventListener('hashchange', () => { builtView = ''; refresh(); });
+refresh();
+</script>
+</body>
+</html>
